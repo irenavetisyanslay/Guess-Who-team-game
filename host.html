@@ -1,5 +1,5 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guess Who? Ведущий</title><link rel="stylesheet" href="style.css"><main id="app">Загрузка…</main>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess Who? Host</title><link rel="stylesheet" href="style.css"><main id="app">Loading…</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script type="module">
@@ -11,10 +11,10 @@ const on=(sel,fn)=>app.querySelectorAll(sel).forEach(e=>e.onclick=()=>fn(+e.data
 
 A.onAuthStateChanged(auth,async u=>{
   if(!u){
-    app.innerHTML='<div class="card"><h2>Вход ведущего</h2><input id="e" type="email" placeholder="Email"><input id="w" type="password" placeholder="Пароль"><button id="in">Войти</button></div>';
-    return $('#in').onclick=()=>A.signInWithEmailAndPassword(auth,$('#e').value,$('#w').value).catch(()=>alert('Неверный email или пароль'));
+    app.innerHTML='<div class="card"><h2>Host sign in</h2><input id="e" type="email" placeholder="Email"><input id="w" type="password" placeholder="Password"><button id="in">Sign in</button></div>';
+    return $('#in').onclick=()=>A.signInWithEmailAndPassword(auth,$('#e').value,$('#w').value).catch(()=>alert('Wrong email or password'));
   }
-  try{ quiz=await get('quiz')||{}; }catch{ return app.textContent='Нет доступа: проверьте UID в правилах базы.'; }
+  try{ quiz=await get('quiz')||{}; }catch{ return app.textContent='No access: check the UID in the database rules.'; }
   quiz={title:'Guess Who? Team Edition',people:[],questions:[],bonus:50,time:30,...quiz};
   pin&&await get(`games/${pin}/state`)?live():edit();
 });
@@ -22,28 +22,28 @@ A.onAuthStateChanged(auth,async u=>{
 const save=()=>D.set(r('quiz'),quiz);
 function edit(){
   const Q=quiz.questions;
-  app.innerHTML=`<h1>Редактор игры</h1><p>Не показывайте этот экран участникам: здесь видны ответы.</p><div class="card">
-  Название<input data-g="title" value="${esc(quiz.title)}">Участники (по одному в строке)<textarea data-g="people" rows="6">${esc(quiz.people.join('\n'))}</textarea>
-  Секунд на вопрос<input data-g="time" type="number" value="${quiz.time}">Бонус за скорость, макс. очков (0 = выключен)<input data-g="bonus" type="number" value="${quiz.bonus}"></div>
-  ${Q.map((q,i)=>`<div class="card" data-q="${i}"><b>Вопрос ${i+1}</b><textarea data-k="text" placeholder="Факт / вопрос">${esc(q.text)}</textarea>
-  Правильный ответ<select data-k="answer"><option value="">— выберите —</option>${quiz.people.map(p=>`<option ${p===q.answer?'selected':''}>${esc(p)}</option>`).join('')}</select>
-  <input data-k="options" placeholder="Варианты через запятую (пусто = все участники)" value="${esc(q.options)}">
-  <input data-k="img" placeholder="Ссылка на картинку или GIF" value="${esc(q.img)}"><textarea data-k="story" placeholder="История (покажется после ответа)">${esc(q.story)}</textarea>
-  <input data-k="time" type="number" placeholder="Свой таймер, сек" value="${esc(q.time)}">
-  <button class="up" data-i="${i}">↑</button><button class="down" data-i="${i}">↓</button><button class="pre" data-i="${i}">Превью</button><button class="del" data-i="${i}">Удалить</button><div id="pv${i}"></div></div>`).join('')}
-  <button id="add">+ Вопрос</button><button id="sv">Сохранить</button><button id="new">Создать игру</button>`;
+  app.innerHTML=`<h1>Game editor</h1><p>Don’t share this screen with players: answers are visible here.</p><div class="card">
+  Title<input data-g="title" value="${esc(quiz.title)}">Team members (one per line)<textarea data-g="people" rows="6">${esc(quiz.people.join('\n'))}</textarea>
+  Seconds per question<input data-g="time" type="number" value="${quiz.time}">Speed bonus, max points (0 = off)<input data-g="bonus" type="number" value="${quiz.bonus}"></div>
+  ${Q.map((q,i)=>`<div class="card" data-q="${i}"><b>Question ${i+1}</b><textarea data-k="text" placeholder="Fact / question">${esc(q.text)}</textarea>
+  Correct answer<select data-k="answer"><option value="">— select —</option>${quiz.people.map(p=>`<option ${p===q.answer?'selected':''}>${esc(p)}</option>`).join('')}</select>
+  <input data-k="options" placeholder="Options, comma-separated (empty = all members)" value="${esc(q.options)}">
+  <input data-k="img" placeholder="Image or GIF link" value="${esc(q.img)}"><textarea data-k="story" placeholder="Story (shown after the reveal)">${esc(q.story)}</textarea>
+  <input data-k="time" type="number" placeholder="Custom timer, sec" value="${esc(q.time)}">
+  <button class="up" data-i="${i}">↑</button><button class="down" data-i="${i}">↓</button><button class="pre" data-i="${i}">Preview</button><button class="del" data-i="${i}">Delete</button><div id="pv${i}"></div></div>`).join('')}
+  <button id="add">+ Question</button><button id="sv">Save</button><button id="new">Create game</button>`;
   app.oninput=e=>{const {g,k}=e.target.dataset, val=e.target.value;
     if(g) quiz[g]=g==='people'?val.split('\n').map(x=>x.trim()).filter(Boolean):g==='title'?val:+val;
     if(k) Q[e.target.closest('[data-q]').dataset.q][k]=val; };
   app.onchange=e=>{save(); if(e.target.dataset.g==='people') edit();};
   const move=(i,j)=>{if(Q[j]){[Q[i],Q[j]]=[Q[j],Q[i]];save();edit();}};
   on('.up',i=>move(i,i-1)); on('.down',i=>move(i,i+1));
-  on('.del',i=>{if(confirm('Удалить вопрос?')){Q.splice(i,1);save();edit();}});
+  on('.del',i=>{if(confirm('Delete this question?')){Q.splice(i,1);save();edit();}});
   on('.pre',i=>$('#pv'+i).innerHTML=`<h2>${esc(Q[i].text)}</h2>${img(Q[i].img)}<div class="opts">${opts(Q[i]).map(o=>`<div class="opt">${esc(o)}</div>`).join('')}</div>`);
   $('#add').onclick=()=>{Q.push({id:'q'+Date.now(),text:'',answer:''});save();edit();};
-  $('#sv').onclick=async()=>{await save();alert('Сохранено');};
+  $('#sv').onclick=async()=>{await save();alert('Saved');};
   $('#new').onclick=async()=>{
-    if(!Q.length||Q.some(q=>!q.text||!quiz.people.includes(q.answer))) return alert('У каждого вопроса нужны текст и правильный ответ');
+    if(!Q.length||Q.some(q=>!q.text||!quiz.people.includes(q.answer))) return alert('Every question needs text and a correct answer');
     await save();
     pin=localStorage.pin=String(Math.floor(100000+Math.random()*900000));
     await D.set(r('games/'+pin),{state:{phase:'lobby',idx:-1}}); live();
@@ -60,7 +60,7 @@ function live(){
     D.onValue(r(`games/${pin}/answers`),x=>{answers=x.val()||{};count();}),
     D.onValue(r(`games/${pin}/state`),x=>{s=x.val();if(s)draw();})];
 }
-const count=()=>{const c=$('#c'); if(c&&s) c.textContent=`Ответили: ${Object.keys(answers[s.qid]||{}).length} из ${Object.keys(players).length}`;};
+const count=()=>{const c=$('#c'); if(c&&s) c.textContent=`Answered: ${Object.keys(answers[s.qid]||{}).length} of ${Object.keys(players).length}`;};
 const set=o=>D.update(r(`games/${pin}/state`),o);
 async function ask(i){
   const q=quiz.questions[i]; if(!q) return board('final');
@@ -91,27 +91,27 @@ async function draw(){
   const url=`${location.origin}/?pin=${pin}`;
   let h='', btn=[];
   if(ph==='lobby'){
-    h=`<div class="card center"><h1>${esc(quiz.title)}</h1><div id="qr"></div><p>${esc(url)}</p>PIN<div class="pin">${pin}</div><p>Игроков: ${Object.keys(players).length}<br>${names}</p></div>`;
-    btn=[['Начать игру',()=>ask(0)]];
+    h=`<div class="card center"><h1>${esc(quiz.title)}</h1><div id="qr"></div><p>${esc(url)}</p>PIN<div class="pin">${pin}</div><p>Players: ${Object.keys(players).length}<br>${names}</p></div>`;
+    btn=[['Start game',()=>ask(0)]];
   } else if(ph==='q'||ph==='closed'||ph==='reveal'){
     const rev=ph==='reveal';
-    h=`<p>Вопрос ${s.idx+1} из ${n}. PIN ${pin}</p><div class="timer" id="t"></div><div class="card"><h1>${esc(s.text)}</h1>${img(s.img)}
+    h=`<p>Question ${s.idx+1} of ${n}. PIN ${pin}</p><div class="timer" id="t"></div><div class="card"><h1>${esc(s.text)}</h1>${img(s.img)}
     <div class="opts">${s.options.map(o=>`<div class="opt ${rev?(o===s.answer?'right':'wrong'):''}">${esc(o)}${rev?` — ${s.counts?.[o]||0}`:''}</div>`).join('')}</div>
-    ${rev?`<h2 class="center">Это ${esc(s.answer)}!</h2><p>${esc(s.story)}</p>`:'<p id="c" class="center"></p>'}</div>`;
-    if(ph==='q') btn=[s.paused?['Продолжить',()=>set({paused:null,endsAt:now()+s.paused})]:['Пауза',()=>set({paused:Math.max(1,s.endsAt-now())})],
-      ['Закрыть голосование',()=>set({phase:'closed',paused:null})]];
-    if(!rev) btn.push(['Показать ответ',reveal],['Пропустить',()=>ask(s.idx+1)]);
-    else btn=[['Рейтинг',()=>board('board')],[s.idx+1<n?'Дальше':'Финал',()=>(s.idx+1)%5===0&&s.idx+1<n?board('board'):ask(s.idx+1)]];
+    ${rev?`<h2 class="center">It’s ${esc(s.answer)}!</h2><p>${esc(s.story)}</p>`:'<p id="c" class="center"></p>'}</div>`;
+    if(ph==='q') btn=[s.paused?['Resume',()=>set({paused:null,endsAt:now()+s.paused})]:['Pause',()=>set({paused:Math.max(1,s.endsAt-now())})],
+      ['Close voting',()=>set({phase:'closed',paused:null})]];
+    if(!rev) btn.push(['Reveal answer',reveal],['Skip',()=>ask(s.idx+1)]);
+    else btn=[['Leaderboard',()=>board('board')],[s.idx+1<n?'Next':'Final',()=>(s.idx+1)%5===0&&s.idx+1<n?board('board'):ask(s.idx+1)]];
   } else if(ph==='board'||ph==='final'){
     const b=await get(`games/${pin}/board`)||[];
     if(ph==='final'){
-      h=`<h1 class="center">Побеждает ${esc(b[0]?.name)}!</h1><div class="podium">${[1,0,2].filter(i=>b[i]).map(i=>`<div style="height:${[190,150,120][i]}px">${i+1} место<br>${esc(b[i].name)}<br>${b[i].pts}</div>`).join('')}</div>`;
+      h=`<h1 class="center">The winner is ${esc(b[0]?.name)}!</h1><div class="podium">${[1,0,2].filter(i=>b[i]).map(i=>`<div style="height:${[190,150,120][i]}px">Place ${i+1}<br>${esc(b[i].name)}<br>${b[i].pts}</div>`).join('')}</div>`;
       confetti({particleCount:250,spread:120});
-    } else btn=[['Следующий вопрос',()=>ask(s.idx+1)]];
+    } else btn=[['Next question',()=>ask(s.idx+1)]];
     h+=`<div class="card">${table(b)}</div>`;
-  } else h='<div class="card center"><h2>Игра завершена</h2></div>';
-  if(ph!=='final'&&ph!=='end') btn.push(['Финал',()=>confirm('Перейти к финалу?')&&board('final')]);
-  btn.push(ph==='end'?['В редактор',()=>{offs.forEach(f=>f());delete localStorage.pin;edit();}]:['Завершить игру',()=>confirm('Завершить игру?')&&board('end')]);
+  } else h='<div class="card center"><h2>The game has ended</h2></div>';
+  if(ph!=='final'&&ph!=='end') btn.push(['Final',()=>confirm('Go to the final?')&&board('final')]);
+  btn.push(ph==='end'?['Back to editor',()=>{offs.forEach(f=>f());delete localStorage.pin;edit();}]:['End game',()=>confirm('End the game?')&&board('end')]);
   app.innerHTML=h+btn.map((b,i)=>`<button data-i="${i}">${b[0]}</button>`).join('');
   on('button',i=>btn[i][1]());
   if($('#qr')) new QRCode($('#qr'),{text:url,width:260,height:260});

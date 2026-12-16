@@ -13,5 +13,5 @@ export function init(name) {
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const img = u => u ? `<img src="${esc(u)}" alt="">` : '';
-export const table = b => `<table><tr><th>#</th><th>Игрок</th><th>Верно</th><th>Очки</th></tr>${b.map((p, i) =>
+export const table = b => `<table><tr><th>#</th><th>Player</th><th>Correct</th><th>Points</th></tr>${b.map((p, i) =>
   `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.ok}</td><td>${p.pts}</td></tr>`).join('')}</table>`;
