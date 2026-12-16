@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#1b1446;color:#fff;font:18px/1.45 'Manrope',system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:20px}h1,h2{line-height:1.2}img{max-width:100%;max-height:300px;display:block;margin:12px auto;border-radius:12px}
+.card{background:#fff;color:#17123a;border-radius:18px;padding:22px;margin:14px 0}
+input,textarea,select{width:100%;font:inherit;padding:10px;margin:5px 0;border:2px solid #cfcbe8;border-radius:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 18px;margin:4px;background:#ffd23f;color:#17123a;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opt{margin:0;padding:18px;color:#fff;background:#d6336c;border-radius:12px;font-weight:700;text-align:center}
+.opt:nth-child(4n+2){background:#1c6ed5}.opt:nth-child(4n+3){background:#b86e00}.opt:nth-child(4n){background:#168a55}
+.opt.right{opacity:1;outline:6px solid #3ee089;background:#0d7a43}.opt.wrong{opacity:.3}.opt.mine{opacity:1;box-shadow:inset 0 0 0 5px #fff}
+.timer{font-size:56px;font-weight:800;text-align:center;color:#ffd23f}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #8884}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;text-align:center}
+.podium div{background:#ffd23f;color:#17123a;border-radius:14px 14px 0 0;padding:14px;flex:1;font-weight:800}
+.center{text-align:center}.pin{font-size:48px;font-weight:800;letter-spacing:6px}#qr img{margin:auto}

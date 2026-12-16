@@ -1,12 +1,49 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Guess Who? – Team Edition</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess Who? Team Edition</title><link rel="stylesheet" href="style.css"><main id="app">Загрузка…</main>
+<script type="module">
+import {init,A,D,$,esc,img,table} from './common.js';
+const {auth,r,now}=init('player'), app=$('#app');
+let pin=new URLSearchParams(location.search).get('pin'), uid, s, mine, qid, unsub;
+await A.signInAnonymously(auth); uid=auth.currentUser.uid;
+
+function join(msg=''){
+  app.innerHTML=`<h1 class="center">Guess Who?</h1><div class="card"><input id="p" inputmode="numeric" placeholder="PIN игры" value="${esc(pin)}">
+  <input id="n" maxlength="24" placeholder="Ваше имя"><button id="go">Войти в игру</button><p>${msg}</p></div>`;
+  $('#go').onclick=async()=>{
+    pin=$('#p').value.trim(); const name=$('#n').value.trim();
+    if(!/^\d+$/.test(pin)||!name) return;
+    if(!(await D.get(r(`games/${pin}/state`))).exists()) return join('Игра с таким PIN не найдена');
+    await D.set(r(`games/${pin}/players/${uid}`),{name});
+    history.replaceState(0,'','?pin='+pin); play();
+  };
+}
+function play(){
+  D.onValue(r(`games/${pin}/state`),async x=>{
+    s=x.val(); if(!s) return join('Игра закрыта');
+    if(s.qid!==qid){ qid=s.qid; mine=null; if(qid) mine=(await D.get(r(`games/${pin}/answers/${qid}/${uid}`))).val()?.a; }
+    draw();
+  });
+}
+async function draw(){
+  const ph=s.phase;
+  if(ph==='lobby') return app.innerHTML='<div class="card center"><h2>Вы в игре!</h2>Ждём первый вопрос.</div>';
+  if(ph==='end') return app.innerHTML='<div class="card center"><h2>Игра окончена. Спасибо!</h2></div>';
+  if(ph==='board'||ph==='final'){
+    const b=(await D.get(r(`games/${pin}/board`))).val()||[], i=b.findIndex(p=>p.uid===uid);
+    return app.innerHTML=`<div class="card"><h2>${i<0?'Рейтинг':`Ваше место: ${i+1}, очки: ${b[i].pts}`}</h2>${table(b)}</div>`;
+  }
+  const rev=ph==='reveal', open=ph==='q'&&!s.paused&&mine==null;
+  app.innerHTML=`<div class="timer" id="t"></div><div class="card"><h2>${esc(s.text)}</h2>${img(s.img)}
+  <div class="opts">${s.options.map((o,i)=>`<button class="opt ${rev?(o===s.answer?'right':'wrong'):''} ${o===mine?'mine':''}" data-i="${i}" ${open?'':'disabled'}>${esc(o)}</button>`).join('')}</div>
+  <p class="center">${rev?(mine===s.answer?'Верно! 🎉':`Правильный ответ: ${esc(s.answer)}`)+(s.story?`<br>${esc(s.story)}`:''):
+    mine!=null?'Ответ принят. Ждём раскрытия.':s.paused?'Пауза':ph==='closed'?'Голосование закрыто':'Кто это?'}</p></div>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{
+    const a=s.options[b.dataset.i];
+    app.querySelectorAll('.opt').forEach(e=>e.disabled=true);
+    try{ await D.set(r(`games/${pin}/answers/${qid}/${uid}`),{a,t:D.serverTimestamp()}); mine=a; }catch{}
+    draw();
+  });
+}
+setInterval(()=>{const t=$('#t'); if(t&&s) t.textContent=s.phase==='q'?Math.max(0,Math.ceil((s.paused||s.endsAt-now())/1000)):'';},250);
+if(pin && (await D.get(r(`games/${pin}/players/${uid}`))).exists()) play(); else join();
+</script></html>

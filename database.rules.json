@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "quiz": { ".read": "auth.uid === 'HOST_UID'", ".write": "auth.uid === 'HOST_UID'" },
+    "games": { "$pin": {
+      ".read": "auth.uid === 'HOST_UID'",
+      ".write": "auth.uid === 'HOST_UID'",
+      "state": { ".read": "auth != null" },
+      "board": { ".read": "auth != null" },
+      "players": { "$uid": {
+        ".read": "auth.uid === $uid",
+        ".write": "auth.uid === $uid && root.child('games/'+$pin+'/state').exists()",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 24" }
+      } },
+      "answers": { "$q": { "$uid": {
+        ".read": "auth.uid === $uid",
+        ".write": "auth.uid === $uid && !data.exists() && root.child('games/'+$pin+'/players/'+$uid).exists() && root.child('games/'+$pin+'/state/phase').val() === 'q' && root.child('games/'+$pin+'/state/qid').val() === $q && !root.child('games/'+$pin+'/state/paused').exists() && now <= root.child('games/'+$pin+'/state/endsAt').val() + 1000",
+        ".validate": "newData.hasChildren(['a','t']) && newData.child('t').val() === now"
+      } } }
+    } }
+  }
+}
