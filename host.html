@@ -5,7 +5,9 @@
 <script type="module">
 import {init,A,D,$,esc,img,table} from './common.js';
 const {auth,r,now}=init('host'), app=$('#app');
-let quiz, pin=localStorage.pin, s, players={}, answers={}, offs=[], busy=false;
+let order=[], quiz, pin=localStorage.pin, s, players={}, answers={}, offs=[], busy=false;
+const qs=()=>order.length?order.map(id=>quiz.questions.find(q=>q.id===id)).filter(Boolean):quiz.questions;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const get=async p=>(await D.get(r(p))).val();
 const on=(sel,fn)=>app.querySelectorAll(sel).forEach(e=>e.onclick=()=>fn(+e.dataset.i));
 
@@ -46,7 +48,8 @@ function edit(){
     if(!Q.length||Q.some(q=>!q.text||!quiz.people.includes(q.answer))) return alert('Every question needs text and a correct answer');
     await save();
     pin=localStorage.pin=String(Math.floor(100000+Math.random()*900000));
-    await D.set(r('games/'+pin),{state:{phase:'lobby',idx:-1}}); live();
+    order=shuffle(quiz.questions.map(q=>q.id));
+    await D.set(r('games/'+pin),{order,state:{phase:'lobby',idx:-1}}); live();
   };
 }
 function opts(q){
@@ -54,7 +57,8 @@ function opts(q){
   if(!o.length) return quiz.people;
   return o.includes(q.answer)?o:[...o,q.answer];
 }
-function live(){
+async function live(){
+  order=await get(`games/${pin}/order`)||[];
   app.oninput=app.onchange=null; offs.forEach(f=>f());
   offs=[D.onValue(r(`games/${pin}/players`),x=>{players=x.val()||{};draw();}),
     D.onValue(r(`games/${pin}/answers`),x=>{answers=x.val()||{};count();}),
@@ -63,7 +67,7 @@ function live(){
 const count=()=>{const c=$('#c'); if(c&&s) c.textContent=`Answered: ${Object.keys(answers[s.qid]||{}).length} of ${Object.keys(players).length}`;};
 const set=o=>D.update(r(`games/${pin}/state`),o);
 async function ask(i){
-  const q=quiz.questions[i]; if(!q) return board('final');
+  const q=qs()[i]; if(!q) return board('final');
   const ms=(+q.time||quiz.time||30)*1000;
   await D.update(r('games/'+pin),{['answers/'+q.id]:null,['results/'+q.id]:null,
     state:{phase:'q',idx:i,qid:q.id,text:q.text,img:q.img||'',options:opts(q),ms,endsAt:now()+ms}});
@@ -72,7 +76,7 @@ async function reveal(){
   if(busy) return; busy=true;
   try{
     await set({phase:'closed',paused:null});
-    const q=quiz.questions[s.idx], a=await get(`games/${pin}/answers/${q.id}`)||{}, all=await get(`games/${pin}/results`)||{};
+    const q=qs()[s.idx], a=await get(`games/${pin}/answers/${q.id}`)||{}, all=await get(`games/${pin}/results`)||{};
     const res={}, counts={};
     for(const [u,x] of Object.entries(a)){
       counts[x.a]=(counts[x.a]||0)+1;
@@ -87,7 +91,7 @@ async function reveal(){
 const board=ph=>set({phase:ph});
 async function draw(){
   if(!s) return;
-  const ph=s.phase, n=quiz.questions.length, names=Object.values(players).map(p=>esc(p.name)).join(', ');
+  const ph=s.phase, n=qs().length, names=Object.values(players).map(p=>esc(p.name)).join(', ');
   const url=`${location.origin}/?pin=${pin}`;
   let h='', btn=[];
   if(ph==='lobby'){
